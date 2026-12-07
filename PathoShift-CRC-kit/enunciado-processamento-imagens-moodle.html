@@ -1,0 +1,125 @@
+<h2>Trabalho Final — PathoShift Mini Challenge: Processamento Robusto de Imagens Histopatológicas</h2>
+
+<p><strong>Disciplina:</strong> Processamento de Imagens<br>
+<strong>Modalidade:</strong> grupos de três estudantes<br>
+<strong>Entrega:</strong> 7 de dezembro de 2026, às 23h59 (horário de Brasília)<br>
+<strong>Apresentação:</strong> 8 de dezembro de 2026</p>
+
+<h3>1. Visão geral</h3>
+<p>Neste trabalho, cada grupo implementará e avaliará um <strong>pipeline de processamento e classificação de imagens histopatológicas</strong>. A tarefa será realizada sobre imagens microscópicas individuais (<em>patches</em> ou <em>tiles</em>) fornecidas ou indicadas pela disciplina.</p>
+<p>O objetivo é aplicar conceitos de processamento de imagens a um problema real: imagens de patologia variam em cor, iluminação, foco, compressão e origem. Portanto, não basta treinar um classificador; o grupo deverá investigar se uma escolha de pré-processamento torna a solução mais robusta.</p>
+<p>O trabalho não tem finalidade de diagnóstico clínico. Todas as predições devem ser tratadas como resultados experimentais em dados públicos e anonimizados.</p>
+
+<h3>2. Objetivos de aprendizagem</h3>
+<ul>
+<li>Ler, organizar e inspecionar um conjunto de imagens.</li><li>Aplicar e justificar operações de processamento de imagens.</li><li>Construir um baseline de classificação reproduzível.</li><li>Comparar experimentalmente um baseline e uma proposta de pré-processamento.</li><li>Avaliar resultados com métricas adequadas, análise de erros e limitações.</li><li>Comunicar riscos de generalização em imagens médicas.</li>
+</ul>
+
+<h3>3. Dados e escopo</h3>
+<p>O dataset oficial é o pacote <strong>PathoShift-CRC</strong> e suas partições são definidas neste enunciado. O conjunto é composto por imagens individuais; o processamento de lâminas inteiras (<em>Whole Slide Images</em>) e agregação por lâmina <strong>não são requisitos deste trabalho</strong>.</p>
+<ul>
+<li>Usar apenas os dados, partições e fontes externas permitidos pela disciplina.</li><li>Não usar dados de teste para selecionar hiperparâmetros ou escolher a melhor versão do modelo.</li><li>Não usar identificadores, nomes de arquivos ou metadados como atalhos para inferir rótulos.</li><li>Registrar origem dos dados, versões, <em>seeds</em> e configurações usadas.</li>
+</ul>
+<p>Embora o dataset de origem tenha classes aproximadamente desbalanceadas, o subconjunto PathoShift-CRC é balanceado por classe. Ainda assim, acurácia isolada não será uma medida suficiente de qualidade; F1-macro e métricas por classe são obrigatórias.</p>
+
+<h3>4. Requisitos da entrega</h3>
+<ol>
+<li><strong>Análise inicial dos dados:</strong> distribuição de classes, dimensões, exemplos representativos e breve inspeção de cor ou qualidade.</li>
+<li><strong>Baseline reproduzível:</strong> classificador simples treinado e avaliado nas partições fornecidas.</li>
+<li><strong>Proposta de processamento de imagens:</strong> pelo menos uma transformação ou sequência de transformações justificada e implementada pelo grupo.</li>
+<li><strong>Comparação controlada:</strong> resultados do baseline e da proposta sob o mesmo protocolo, com ao menos uma ablação simples quando aplicável.</li>
+<li><strong>Teste de robustez:</strong> avaliação em ao menos uma condição adicional, como mudança de brilho/cor, desfoque, ruído ou compressão.</li>
+<li><strong>Análise de erros:</strong> exemplos visuais de acertos e falhas, com interpretação das limitações observadas.</li>
+</ol>
+<p>São exemplos de técnicas possíveis: conversão RGB–HSV/LAB, normalização ou aumentação de cor, equalização, filtragem, redução de ruído, avaliação de foco, rejeição de fundo, extração de textura, descritores clássicos, redes neurais leves ou modelos visuais pré-treinados autorizados. Não há uma técnica obrigatória; será avaliada a coerência entre hipótese, implementação e resultados.</p>
+
+<h3>5. Aproveitamento da etapa inicial do trabalho</h3>
+<p>O que foi desenvolvido na primeira etapa do enunciado anterior — organização e inspeção dos dados, pré-processamento, baseline de classificação, métricas e análise inicial de erros — <strong>pode e deve ser aproveitado</strong> como a base desta entrega única.</p>
+<p>Não é necessário reimplementar do zero um componente que o grupo já tenha desenvolvido. Para aproveitá-lo, o grupo deverá:</p>
+<ul>
+<li>incluir o código-fonte atual e instruções de reprodução;</li>
+<li>indicar no relatório, em uma subseção breve, quais componentes foram desenvolvidos anteriormente e quais foram modificados agora;</li>
+<li>executar o baseline no dataset e nos manifestos oficiais atuais, quando os dados anteriores forem diferentes;</li>
+<li>usar o baseline reaproveitado como termo de comparação para a proposta de processamento e o teste de robustez.</li>
+</ul>
+<p>O aproveitamento não transfere automaticamente uma nota anterior: a avaliação continuará sendo feita sobre o artefato final, sua execução no protocolo atual e a qualidade da comparação experimental. Porém, resultados, gráficos e decisões da etapa inicial podem ser incorporados ao relatório quando permanecerem pertinentes e forem identificados como tal.</p>
+
+<h3>6. Pergunta de investigação</h3>
+<p>Cada grupo deverá formular uma pergunta simples e mensurável. Exemplos:</p>
+<ul>
+<li>A normalização de cor melhora a classificação em imagens com coloração alterada?</li><li>Qual espaço de cor separa melhor determinadas classes de tecido?</li><li>Filtrar imagens desfocadas melhora a qualidade média das predições?</li><li>O método continua funcionando após compressão ou ruído moderado?</li><li>Aumentação de cor é mais robusta que normalização de cor?</li>
+</ul>
+<p>A hipótese não precisa ser confirmada. Um resultado negativo bem medido e interpretado é um resultado válido.</p>
+
+<h3>7. Avaliação</h3>
+<table class="table table-bordered table-striped generaltable" style="width:100%;margin:1em 0;"><thead><tr><th style="padding:.6em;text-align:left;">Critério</th><th style="padding:.6em;text-align:left;">Peso sugerido</th></tr></thead><tbody>
+<tr><td style="padding:.6em;">Pipeline funcional, organização e reprodutibilidade</td><td style="padding:.6em;">25%</td></tr>
+<tr><td style="padding:.6em;">Qualidade e justificativa do processamento de imagens</td><td style="padding:.6em;">25%</td></tr>
+<tr><td style="padding:.6em;">Protocolo experimental e métricas</td><td style="padding:.6em;">20%</td></tr>
+<tr><td style="padding:.6em;">Robustez, análise de erros e limitações</td><td style="padding:.6em;">20%</td></tr>
+<tr><td style="padding:.6em;">Relatório e defesa técnica individual</td><td style="padding:.6em;">10%</td></tr>
+</tbody></table>
+<p>Métricas apropriadas poderão incluir F1-macro, precisão, revocação, matriz de confusão e, quando aplicável, calibração. A escolha deve ser justificada em função da tarefa e do balanceamento das classes.</p>
+<p>O grupo não será avaliado apenas pelo maior número obtido. Resultados sem experimento comparativo, com vazamento entre partições ou que não possam ser reproduzidos não receberão pontuação integral.</p>
+
+<h3>8. O que deve ser entregue</h3>
+<ul>
+<li>Código-fonte completo e instruções para executar o experimento.</li><li>Arquivo <code>README</code> com dependências, comandos, <em>seed</em> e configuração principal.</li><li>Requisitos do ambiente, por exemplo <code>requirements.txt</code> ou equivalente.</li><li>Relatório em PDF, com no máximo seis páginas, excluindo referências e apêndice técnico.</li><li><code>predictions_validation.csv</code> e <code>predictions_robustness.csv</code>, conforme o contrato da Seção 11.2.</li><li>Apresentação breve de todos os integrantes em 8 de dezembro de 2026.</li>
+</ul>
+<p>O relatório deverá conter: objetivo e hipótese; dados e partições; pré-processamento; baseline e proposta; protocolo; resultados; análise de erros; limitações; e uma seção breve intitulada <strong>AI-Assisted Engineering</strong>.</p>
+
+<h3>9. Uso de IA generativa e modelos pré-treinados</h3>
+<p>Ferramentas de IA generativa podem ser usadas para programação, estudo, depuração, documentação e análise. Modelos pré-treinados são permitidos somente quando puderem ser executados localmente, forem declarados no relatório e não substituírem a comparação com o baseline do grupo.</p>
+<p>O grupo continua integralmente responsável pela correção e deve conseguir explicar o código, as escolhas de processamento, as métricas e os próprios resultados. No relatório, deverá declarar resumidamente ferramentas de IA generativa, modelos externos e fontes de dados adicionais utilizados, bem como descrever como verificou os resultados.</p>
+<p>Não é permitido apresentar resultado gerado por serviço externo ou modelo remoto como se fosse execução local do grupo, nem transferir dados de teste para serviços externos sem autorização.</p>
+
+<h3>10. Ética e comunicação de resultados</h3>
+<p>O trabalho não produz ferramenta médica, laudo ou recomendação clínica. Não devem ser feitas alegações de segurança, eficácia clínica ou substituição de profissionais de saúde. Os grupos devem explicitar limitações, possíveis vieses, risco de mudança de domínio e a diferença entre desempenho experimental e validação clínica. Dados identificáveis, não públicos ou obtidos sem autorização não podem ser usados.</p>
+
+<h3>11. Cronograma, infraestrutura e regras operacionais</h3>
+<table class="table table-bordered table-striped generaltable" style="width:100%;margin:1em 0;"><thead><tr><th style="padding:.6em;text-align:left;">Marco</th><th style="padding:.6em;text-align:left;">Data</th></tr></thead><tbody>
+<tr><td style="padding:.6em;">Disponibilização do pacote de dados, manifestos e avaliador</td><td style="padding:.6em;">16 de novembro de 2026</td></tr>
+<tr><td style="padding:.6em;">Entrega única no Moodle</td><td style="padding:.6em;"><strong>7 de dezembro de 2026, 23h59 (horário de Brasília)</strong></td></tr>
+<tr><td style="padding:.6em;">Apresentação em sala</td><td style="padding:.6em;">8 de dezembro de 2026</td></tr>
+</tbody></table>
+
+<h4>11.1 Dataset oficial</h4>
+<p>O dataset oficial será o pacote <strong>PathoShift-CRC</strong>, preparado a partir do conjunto público <strong>NCT-CRC-HE-100K-NONORM</strong>. O repositório oficial de origem, que também contém o conjunto externo <code>CRC-VAL-HE-7K</code>, está disponível em <a href="https://zenodo.org/records/1214456" target="_blank" rel="noopener">Zenodo — 100,000 histological images of human colorectal cancer and healthy tissue</a>. Ele contém imagens H&amp;E de tecido colorretal em nove classes: <code>ADI</code>, <code>BACK</code>, <code>DEB</code>, <code>LYM</code>, <code>MUC</code>, <code>MUS</code>, <code>NORM</code>, <code>STR</code> e <code>TUM</code>.</p>
+<table class="table table-bordered table-striped generaltable" style="width:100%;margin:1em 0;"><thead><tr><th style="padding:.6em;text-align:left;">Arquivo</th><th style="padding:.6em;text-align:left;">Conteúdo</th><th style="padding:.6em;text-align:left;">Uso permitido</th></tr></thead><tbody>
+<tr><td style="padding:.6em;"><code>train.csv</code></td><td style="padding:.6em;">9.000 imagens, 1.000 por classe</td><td style="padding:.6em;">Treinamento</td></tr>
+<tr><td style="padding:.6em;"><code>validation.csv</code></td><td style="padding:.6em;">2.250 imagens, 250 por classe</td><td style="padding:.6em;">Escolha de método e hiperparâmetros</td></tr>
+<tr><td style="padding:.6em;"><code>robustness.csv</code></td><td style="padding:.6em;">Manifesto de perturbações determinísticas a aplicar às imagens de validação</td><td style="padding:.6em;">Avaliação de robustez</td></tr>
+<tr><td style="padding:.6em;"><code>labels.csv</code></td><td style="padding:.6em;">Rótulos de treino e validação</td><td style="padding:.6em;">Supervisão e avaliação local</td></tr>
+</tbody></table>
+<p>As imagens TIFF de 224×224 e os manifestos serão distribuídos pela disciplina; não é necessário baixar o dataset completo original no Zenodo. A referência bibliográfica do dataset de origem está em <code>CITATION.md</code> e no registro Zenodo indicado acima. A divisão treino–validação é estratificada por classe. Como o dataset de origem não disponibiliza identificação individual de paciente para cada tile, essa divisão não deve ser interpretada como validação clínica por paciente; esta é uma limitação que deve ser reconhecida no relatório.</p>
+<p><strong>Atenção:</strong> o arquivo original do NCT-CRC-HE-100K-NONORM contém aproximadamente 100.000 tiles, mas o dataset desta disciplina é o subconjunto de <strong>11.250 imagens</strong> definido pelos manifestos: 9.000 em <code>train.csv</code> e 2.250 em <code>validation.csv</code>. O grupo deve usar exclusivamente as imagens cujos caminhos aparecem nesses dois arquivos; não deve selecionar aleatoriamente nem incluir outros tiles do arquivo original. <code>robustness.csv</code> não adiciona novas imagens: ele descreve perturbações que devem ser aplicadas às 2.250 imagens de validação.</p>
+
+<h4>11.2 Protocolo de avaliação</h4>
+<p>Cada grupo deve treinar exclusivamente com <code>train.csv</code>. <code>validation.csv</code> pode ser usado para comparação e escolha de configurações. O resultado principal será a avaliação final da configuração escolhida em <code>robustness.csv</code>.</p>
+<p>O conjunto de robustez aplica, de forma determinística, uma das seguintes perturbações a cada imagem: variação de cor/brilho, compressão JPEG, desfoque gaussiano ou ruído gaussiano. Os parâmetros e a <em>seed</em> de cada caso estão em <code>robustness.csv</code>. Não é permitido retreinar nem selecionar hiperparâmetros com base nos resultados desse arquivo.</p>
+<p>O grupo deverá entregar dois arquivos CSV UTF-8, sem índice adicional:</p>
+<pre><code># predictions_validation.csv e predictions_robustness.csv
+image_id,predicted_label,confidence
+TUM_AAAABBBB,TUM,0.87</code></pre>
+<p><code>image_id</code> deve corresponder exatamente ao manifesto: use os valores de <code>validation.csv</code> para <code>predictions_validation.csv</code> e os valores de <code>robustness.csv</code> para <code>predictions_robustness.csv</code>. <code>predicted_label</code> deve ser uma das nove classes; e <code>confidence</code> deve estar entre 0 e 1. O avaliador local calcula acurácia, F1-macro, F1 por classe e matriz de confusão; o relatório deve apresentar também a queda de F1-macro entre validação e robustez.</p>
+
+<h4>11.3 Baseline e avaliador local</h4>
+<p>Não há um modelo treinado de referência fornecido pela disciplina. O baseline obrigatório é o classificador simples desenvolvido pelo próprio grupo, preferencialmente reaproveitado da primeira etapa do trabalho anterior. Ele deverá ser comparado à proposta de processamento sob os mesmos manifestos e a mesma métrica.</p>
+<p>O pacote inclui <code>evaluate_pathoshift_crc.mjs</code>, um avaliador local sem dependências externas. Ele valida o contrato dos CSVs e produz acurácia, F1-macro, F1 por classe e matriz de confusão. Redes neurais e modelos visuais pré-treinados são permitidos, desde que também apresentem a comparação com o baseline do grupo.</p>
+
+<h4>11.4 Limites de recursos e submissão</h4>
+<p>Não haverá Docker nem servidor de treinamento. O trabalho deve ser executável em computador local com, no mínimo, <strong>4 núcleos de CPU, 8 GiB de RAM e 3 GiB de espaço livre</strong>, sem GPU. GPU pode ser usada voluntariamente, mas não pode ser requisito para reproduzir a inferência ou avaliar os resultados entregues.</p>
+<p>A inferência sobre cada manifesto deve terminar em até <strong>10 minutos</strong> no ambiente mínimo descrito. Não há limite de treinamento, mas o relatório deve informar hardware, tempo de treinamento e uso de GPU, quando houver. Serviços externos de inferência não são permitidos.</p>
+<p>A submissão deverá conter um arquivo <code>.zip</code> com código, <code>README</code>, <code>requirements.txt</code> ou equivalente, relatório em PDF e os dois CSVs de predição. O pacote não deve incluir imagens do dataset nem pesos ou artefatos acima de 500 MiB; pesos maiores devem ter instruções de obtenção ou reprodução, quando autorizados.</p>
+
+<h4>11.5 Rubrica detalhada e defesa</h4>
+<table class="table table-bordered table-striped generaltable" style="width:100%;margin:1em 0;"><thead><tr><th style="padding:.6em;text-align:left;">Critério</th><th style="padding:.6em;text-align:left;">Pontos</th><th style="padding:.6em;text-align:left;">Evidência esperada</th></tr></thead><tbody>
+<tr><td style="padding:.6em;">Pipeline funcional e reprodutibilidade</td><td style="padding:.6em;">2,5</td><td style="padding:.6em;">Código executa, README é suficiente e CSVs seguem o contrato.</td></tr>
+<tr><td style="padding:.6em;">Processamento de imagens e justificativa</td><td style="padding:.6em;">2,5</td><td style="padding:.6em;">Transformação própria, motivação e comparação justa com baseline.</td></tr>
+<tr><td style="padding:.6em;">Protocolo e resultados quantitativos</td><td style="padding:.6em;">2,0</td><td style="padding:.6em;">F1-macro, métricas por classe, matriz de confusão e condições controladas.</td></tr>
+<tr><td style="padding:.6em;">Robustez, erros e limitações</td><td style="padding:.6em;">2,0</td><td style="padding:.6em;">Comparação validação–robustez, exemplos visuais e interpretação honesta.</td></tr>
+<tr><td style="padding:.6em;">Relatório e defesa individual</td><td style="padding:.6em;">1,0</td><td style="padding:.6em;">Relatório claro e capacidade de explicar decisões e resultados.</td></tr>
+</tbody></table>
+<p>O relatório terá no máximo <strong>seis páginas</strong>, excluindo referências e apêndice técnico. A defesa ocorrerá em grupo, mas cada integrante responderá individualmente a pelo menos uma pergunta. A ausência de domínio mínimo sobre a própria contribuição poderá reduzir a parcela individual da nota.</p>
+<p>Dados externos, rótulos adicionais e modelos treinados especificamente no conjunto de robustez não são permitidos.</p>
+<p><strong>Em caso de dúvida sobre a especificação, prevalece este enunciado e os arquivos distribuídos no pacote oficial.</strong></p>

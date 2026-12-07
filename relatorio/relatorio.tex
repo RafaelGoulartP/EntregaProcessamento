@@ -1,0 +1,287 @@
+%==========================================================
+% Relatorio - PathoShift Mini Challenge (Processamento de Imagens)
+% Template: SIBGRAPI 2021 (IEEEtran). Maximo de 6 paginas,
+% excluindo referencias e apendice tecnico.
+% Compilar: pdflatex relatorio; bibtex relatorio; pdflatex x2.
+%==========================================================
+\documentclass[10pt,conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{cite}
+\usepackage[pdftex]{graphicx}
+\graphicspath{{figs/}}
+\DeclareGraphicsExtensions{.pdf,.jpeg,.png}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{url}
+\hyphenation{op-tical net-works semi-conduc-tor}
+
+\begin{document}
+
+\title{Pré-processamento de restauração e robustez na classificação de tiles H\&E de tecido colorretal}
+
+\author{\IEEEauthorblockN{Rafael Goulart, João Pedro Martinelli e José}
+\IEEEauthorblockA{Disciplina de Processamento de Imagens\\Prof. Bruno José Dembogurski}}
+
+\maketitle
+
+\begin{abstract}
+Classificamos tiles histopatológicos H\&E de $224\times224$ em nove classes de tecido colorretal e medimos quanto o desempenho cai quando as imagens são degradadas. O classificador usa 57 características extraídas apenas dos pixels (histograma e estatísticas de cor em HSV, bordas com Sobel e nitidez com o Laplaciano) e uma regressão logística, treinada só com as 9.000 imagens de treino. A pergunta é se um pré-processamento de restauração (filtro de mediana $3\times3$ e alargamento de contraste por percentis) reduz a queda de F1-macro sob quatro perturbações: brilho/contraste, compressão JPEG, desfoque gaussiano e ruído gaussiano. Nas imagens limpas de validação, o F1-macro é 0,878 sem pré-processamento e 0,883 com a mediana. Sob perturbação, a queda de F1-macro é de 0,377 sem pré-processamento, 0,299 com a mediana e 0,252 com mediana e alargamento. O ganho é grande contra ruído e desfoque, pequeno contra brilho/contraste, e sob JPEG o pré-processamento piora o resultado. Os erros sob degradação vêm com confiança alta. O resultado é experimental e não constitui validação clínica.
+\end{abstract}
+
+\section{Objetivo e hipótese}
+Imagens de patologia variam em cor, iluminação, foco e compressão. Um classificador treinado em imagens limpas pode perder desempenho quando essas condições mudam. Nosso objetivo é classificar tiles H\&E de $224\times224$ em nove classes de tecido (ADI, BACK, DEB, LYM, MUC, MUS, NORM, STR e TUM) e medir quanto o desempenho cai sob degradação.
+
+\textbf{Pergunta.} Um pré-processamento de restauração (mediana mais alargamento de contraste) reduz a queda de F1-macro entre validação e robustez, sob brilho/contraste, JPEG, desfoque e ruído?
+
+\textbf{Hipóteses}, definidas antes dos experimentos:
+\begin{itemize}
+\item \textbf{H1:} a mediana reduz a queda sob ruído, porque é um filtro de ordem e descarta valores isolados.
+\item \textbf{H2:} o alargamento de contraste reduz a queda sob brilho/contraste, porque reescala cada canal de cor.
+\end{itemize}
+Um resultado negativo é aceitável e será reportado como tal.
+
+\section{Dados e partições}
+Usamos o subconjunto PathoShift-CRC do NCT-CRC-HE-100K-NONORM \cite{kather2018}: 11.250 imagens TIFF de $224\times224$ em RGB (\texttt{uint8}, confirmado em todas), nas partições oficiais. Cada imagem é um \emph{tile}, um recorte de lâmina digitalizada.
+\begin{itemize}
+\item \textbf{Treino:} 9.000 imagens (1.000 por classe), usadas só para ajustar o modelo.
+\item \textbf{Validação:} 2.250 imagens (250 por classe), usadas para escolher o parâmetro $C$ e a configuração de pré-processamento.
+\item \textbf{Robustez:} 2.250 linhas, cada uma uma perturbação determinística aplicada a uma imagem de validação (brilho/contraste 563, JPEG 563, desfoque 562, ruído 562). Não traz imagens novas e é usada somente na avaliação final.
+\end{itemize}
+As classes são balanceadas e a divisão é estratificada por classe (Apêndice, Fig.~\ref{fig:dist}). Porém \textbf{não há separação por paciente}: os tiles não trazem identificação de paciente, então imagens do mesmo paciente podem estar no treino e na validação, o que pode superestimar o desempenho. As classes são visualmente distintas (Apêndice, Fig.~\ref{fig:exemplos}): ADI e BACK são quase brancas, LYM é escura e densa, e as demais ocupam faixas de cor próximas (Apêndice, Fig.~\ref{fig:hsv}).
+
+\section{Pré-processamento}
+A aula de Restauração \cite{slides2026} descreve uma imagem degradada como $g = h * f + n$: a imagem original $f$, convoluída com uma degradação $h$ e somada a um ruído $n$. Seguindo esse modelo, escolhemos duas operações.
+\begin{itemize}
+\item \textbf{Mediana $3\times3$} (\texttt{cv2.medianBlur} \cite{bradski2000}): cada pixel vira a mediana da sua vizinhança $3\times3$, canal por canal, de modo que valores isolados muito fora dos vizinhos são descartados. A aula indica esse filtro para ruído impulsivo (sal e pimenta). O ruído do enunciado é gaussiano, para o qual ele não é o filtro ideal, mas ainda suaviza a imagem e preserva as bordas que alimentam o Sobel.
+\item \textbf{Alargamento de contraste:} em cada canal RGB, o percentil 1 ($p_1$) vira 0 e o percentil 99 ($p_{99}$) vira 255, com corte nos extremos:
+\begin{equation}
+x' = \operatorname{clip}\!\left(\frac{x-p_1}{p_{99}-p_1}\cdot 255,\,0,\,255\right).
+\end{equation}
+Usamos percentis, e não o mínimo e o máximo, para que um único pixel extremo não defina a escala do canal inteiro. Se $p_{99}\le p_1$, o canal é quase constante e fica inalterado, para evitar divisão por zero.
+\end{itemize}
+O pré-processamento é aplicado de forma idêntica em treino, validação e robustez, antes de extrair as características. A ablação testa as quatro combinações: \texttt{none}, \texttt{median}, \texttt{stretch} e \texttt{median+stretch}. Nesta última a mediana vem primeiro, para que o alargamento não amplifique o ruído (Apêndice, Fig.~\ref{fig:prep}).
+
+\section{Baseline e proposta}
+\textbf{Características (57), extraídas só dos pixels.} Cada imagem tem 150.528 valores de pixel, que resumimos em 57 números:
+\begin{itemize}
+\item 48 do histograma HSV: a proporção de pixels em cada uma de 16 faixas de matiz (H), saturação (S) e valor (V), por canal;
+\item 6 de estatística de cor: média e desvio padrão de H, S e V;
+\item 3 de textura, em tons de cinza: média e desvio da magnitude do gradiente de Sobel, e variância do Laplaciano, que mede nitidez \cite{slides2026}.
+\end{itemize}
+O HSV separa a cor do brilho, e Sobel e Laplaciano resumem bordas e nitidez. Nenhum nome de arquivo, caminho ou \texttt{image\_id} chega ao extrator.
+
+\textbf{Classificador.} Um \texttt{Pipeline} com \texttt{StandardScaler} seguido de regressão logística multinomial \cite{pedregosa2011}. O scaler põe as 57 características na mesma escala (média 0, desvio 1) e é ajustado só com o treino. A regressão calcula uma pontuação por classe e devolve a probabilidade da classe escolhida, que vai na coluna \texttt{confidence} dos CSVs.
+
+O parâmetro $C$ controla a regularização, isto é, quanto o modelo pode se ajustar aos detalhes do treino: $C$ pequeno gera um modelo simples demais e $C$ grande faz com que ele decore o treino. Testamos $C\in\{10^{-3},\dots,10^{5}\}$ e ficamos com o maior F1-macro na validação.
+
+\textbf{Baseline:} \texttt{none}, sem pré-processamento. \textbf{Proposta:} \texttt{median+stretch}, com a ablação \texttt{median} e \texttt{stretch}. As características, o classificador e as imagens são os mesmos nas quatro configurações, e muda só o pré-processamento, de modo que qualquer diferença vem dele. \textbf{Reaproveitamento:} não havia etapa anterior, e todos os componentes (dados, perturbações, características, treino e avaliação) foram desenvolvidos para esta entrega.
+
+\section{Protocolo}
+\textbf{Regras.} O modelo é treinado só com \texttt{train.csv}. O $C$ e a configuração final são escolhidos só pelo F1-macro da validação, e o \texttt{robustness.csv} não foi usado para escolher nem para re-treinar nada. Os rótulos vêm apenas da coluna \texttt{label}: nome de arquivo, caminho e \texttt{image\_id} nunca são lidos para inferir a classe. A seed é 42 em tudo que é aleatório, e a seed de cada perturbação vem da sua linha no manifesto. Sem GPU, sem dados externos e sem serviços externos de inferência.
+
+\textbf{Perturbações.} Os parâmetros de cada perturbação vêm do próprio \texttt{robustness.csv}, uma linha por imagem. O enunciado não define \emph{como} aplicar o brilho/contraste, então fixamos a conta e a registramos aqui. Todas as saídas são \texttt{uint8}:
+\begin{itemize}
+\item brilho/contraste: em escala $[0,1]$, $y=\operatorname{clip}(1{,}20\,x+0{,}15,\,0,\,1)$;
+\item JPEG: qualidade 35 (\texttt{cv2.imencode} e \texttt{imdecode});
+\item desfoque gaussiano: $\sigma=1{,}2$ e \texttt{ksize}$=(0,0)$;
+\item ruído gaussiano: $\mathcal{N}(0,12^2)$, com corte em $[0,255]$.
+\end{itemize}
+Brilho/contraste e ruído são arredondados ao inteiro mais próximo (Apêndice, Fig.~\ref{fig:pert}).
+
+\textbf{Métricas.} A métrica principal é o F1-macro, a média dos F1 das nove classes, todas com o mesmo peso. Escolhemos o F1-macro porque a acurácia, que é a fração total de acertos, pode esconder uma classe com desempenho ruim mesmo em um conjunto balanceado. Também reportamos a acurácia, o F1 de cada classe e a matriz de confusão, que mostra qual classe foi confundida com qual. A \textbf{queda} é $\Delta=\mathrm{F1}_{\text{val}}-\mathrm{F1}_{\text{rob}}$, calculada \emph{pareada}, nas mesmas imagens (limpa contra perturbada), no total (2.250) e por tipo de perturbação ($\approx562$). Para distinguir efeito real de variação por acaso, reamostramos as imagens com reposição 2.000 vezes (\emph{bootstrap}, seed 42, as mesmas imagens para todas as configurações) e reportamos o intervalo de 95\%. Os dois CSVs foram validados com o avaliador oficial, que reproduziu nossas métricas.
+
+\textbf{Ambiente.} CPU AMD com 16 threads lógicas, Windows 11, Python 3.11, execução sequencial, sem GPU. Treino do modelo final: 0,6 s (extração de características do treino: 27 s). Inferência, incluindo extrair características e gerar as perturbações: 6,9 s na validação e 10,1 s na robustez, bem abaixo do limite de 10 min.
+
+\section{Resultados}
+\textbf{Validação (Tab.~\ref{tab:abl}).} A mediana teve o maior F1-macro (0,883, contra 0,878 do baseline) e foi escolhida como configuração final \emph{antes} de olhar a robustez. O ganho sobre o baseline é 0,005, menor que o erro-padrão esperado para 2.250 imagens, que é de cerca de 0,007; por isso não tratamos esse ganho como melhora comprovada em imagens limpas. O alargamento de contraste \emph{piora} a validação limpa (0,871, e 0,863 junto com a mediana), porque reescala cada imagem e apaga diferenças de brilho que ajudam a separar classes, como o fundo branco de BACK.
+
+\begin{table}[t]
+\centering
+\caption{Ablação na validação (2.250 imagens limpas). $C$ escolhido pela validação.}
+\label{tab:abl}
+\begin{tabular}{lrrr}
+\toprule
+Configuração & $C$ & F1-macro & Acurácia \\
+\midrule
+\texttt{none} (baseline) & $10^{2}$ & 0{,}8783 & 0{,}8782 \\
+\texttt{median} (final) & $10^{1}$ & \textbf{0{,}8834} & 0{,}8831 \\
+\texttt{stretch} & $10^{1}$ & 0{,}8711 & 0{,}8711 \\
+\texttt{median+stretch} & $10^{4}$ & 0{,}8634 & 0{,}8640 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Robustez (Tab.~\ref{tab:rob}, Fig.~\ref{fig:queda}).} As perturbações reduzem muito o F1-macro: o baseline cai de 0,878 para 0,501, uma queda de 0,377. O pré-processamento reduz essa queda para 0,299 com a mediana e 0,252 com mediana e alargamento. A redução da mediana sobre o baseline é de 0,078, com intervalo de 95\% de $-0{,}096$ a $-0{,}059$, que não inclui zero.
+
+\begin{table}[t]
+\centering
+\caption{Robustez (2.250 imagens perturbadas) e queda total de F1-macro. $\Delta_{\text{base}}$: queda menos a do baseline; negativo indica que o pré-processamento ajudou.}
+\label{tab:rob}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrl}
+\toprule
+Configuração & F1 rob. & Queda & $\Delta_{\text{base}}$ [IC 95\%] \\
+\midrule
+\texttt{none} & 0{,}501 & 0{,}377 & --- \\
+\texttt{median} (final) & 0{,}584 & 0{,}299 & $-0{,}078$ [$-0{,}096$; $-0{,}059$] \\
+\texttt{stretch} & 0{,}549 & 0{,}322 & $-0{,}055$ [$-0{,}080$; $-0{,}030$] \\
+\texttt{median+stretch} & 0{,}612 & 0{,}252 & $-0{,}125$ [$-0{,}153$; $-0{,}100$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Por perturbação (Tab.~\ref{tab:pert}).} Quanto menor a queda, mais robusta é a configuração.
+\begin{itemize}
+\item \textbf{Ruído:} o ganho é grande. A mediana corta a queda de 0,570 para 0,312, e com o alargamento vai a 0,180. Isso confirma H1.
+\item \textbf{Desfoque:} o alargamento ajuda mais que a mediana, levando a queda de 0,315 para 0,166.
+\item \textbf{Brilho/contraste:} o ganho é pequeno, de 0,624 para 0,564, e o F1-macro fica em apenas 0,26 a 0,32 em todas as configurações. Por isso H2 é apenas parcialmente sustentada; a causa está na análise de erros.
+\item \textbf{JPEG:} o pré-processamento \emph{piora} a queda, de 0,125 para 0,174, com intervalo que exclui zero para \texttt{median} e \texttt{stretch}. Não testamos a causa desse resultado.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Queda de F1-macro por perturbação (menor = mais robusto). Entre parênteses, $\Delta_{\text{base}}$.}
+\label{tab:pert}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lllll}
+\toprule
+Perturbação & \texttt{none} & \texttt{median} & \texttt{stretch} & \texttt{med.+str.} \\
+\midrule
+Brilho/contraste & 0{,}624 & 0{,}574 ($-0{,}05$) & 0{,}564 ($-0{,}06$) & 0{,}584 ($-0{,}04$) \\
+JPEG & 0{,}125 & 0{,}174 ($+0{,}05$) & 0{,}180 ($+0{,}06$) & 0{,}173 ($+0{,}05$) \\
+Desfoque & 0{,}315 & 0{,}230 ($-0{,}09$) & 0{,}166 ($-0{,}15$) & 0{,}145 ($-0{,}17$) \\
+Ruído & 0{,}570 & 0{,}312 ($-0{,}26$) & 0{,}498 ($-0{,}07$) & 0{,}180 ($-0{,}39$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{queda_f1_por_perturbacao.png}
+\caption{Queda de F1-macro por perturbação e configuração, com intervalo de 95\% por bootstrap.}
+\label{fig:queda}
+\end{figure}
+
+\textbf{Por classe (Tab.~\ref{tab:classes}).} Após a degradação, STR é a classe mais fraca, com F1 de 0,41; DEB, TUM e MUS ficam próximas, entre 0,51 e 0,53.
+
+\begin{table*}[t]
+\centering
+\caption{F1 por classe da configuração final (\texttt{median}, $C=10$): validação e robustez.}
+\label{tab:classes}
+\small
+\begin{tabular}{lccccccccc}
+\toprule
+ & ADI & BACK & DEB & LYM & MUC & MUS & NORM & STR & TUM \\
+\midrule
+Validação & 0{,}978 & 0{,}986 & 0{,}758 & 0{,}982 & 0{,}897 & 0{,}861 & 0{,}853 & 0{,}750 & 0{,}885 \\
+Robustez & 0{,}611 & 0{,}775 & 0{,}513 & 0{,}814 & 0{,}544 & 0{,}529 & 0{,}544 & 0{,}409 & 0{,}516 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Configuração final versus a mais robusta.} A configuração mais robusta (\texttt{median+stretch}) \emph{não} é a escolhida pela validação (\texttt{median}). Trocar a escolha agora usaria o \texttt{robustness.csv} para selecionar modelo, o que é proibido. Por isso reportamos \texttt{median} como configuração final e \texttt{median+stretch} apenas como achado.
+
+\section{Análise de erros}
+\textbf{Validação.} Os erros se concentram entre classes parecidas: DEB$\leftrightarrow$STR (33 e 30 imagens), MUS$\to$DEB (21) e NORM$\to$TUM (21). A confiança média é 0,89 nos acertos e 0,66 nos erros, e só 8\% dos erros têm confiança acima de 0,9: em imagens limpas, o modelo sinaliza a dúvida com confiança mais baixa (Apêndice, Fig.~\ref{fig:grade}).
+
+\textbf{Robustez.} A confiança média nos erros sobe para 0,85 e \textbf{61\% dos erros têm confiança acima de 0,9}: sob degradação o modelo erra com confiança alta, e a confiança deixa de indicar dúvida. As matrizes de confusão das Figs.~\ref{fig:cmval} e~\ref{fig:cmrob} comparam os dois casos.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{matriz_confusao_validacao.png}
+\caption{Matriz de confusão da configuração final na validação.}
+\label{fig:cmval}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{matriz_confusao_robustez.png}
+\caption{Matriz de confusão da configuração final na robustez.}
+\label{fig:cmrob}
+\end{figure}
+
+\textbf{Brilho/contraste.} Sob essa perturbação, 51\% das previsões viram MUS ou NORM, STR e MUC ficam com revocação 0, e ADI cai a 0,19: 50 de 63 imagens de ADI são previstas como BACK. Os valores das características sustentam a causa. Nessas 63 imagens, após a mediana, o canal V médio de ADI satura (237 para 254) e a magnitude média do Sobel cai de 23,4 para 6,8, perto dos 4,1 de BACK nas 250 imagens limpas. O \emph{clipping} em 255 apagou as linhas finas que distinguem ADI de BACK, e o pré-processamento não recupera o que foi saturado.
+
+\textbf{Ruído.} 61 de 62 imagens de ADI vão para BACK. Nessas imagens, a magnitude média do Sobel de ADI sobe de 24,9 para 34,8, saindo da faixa vista no treino. Mas \textbf{não verificamos} por que isso empurra ADI para BACK; tratamos a extrapolação do classificador linear como hipótese.
+
+\textbf{Desfoque.} MUC absorve 36\% das previsões. A Fig.~\ref{fig:mapas} mostra a revocação por classe e perturbação e para onde vão as previsões; exemplos sorteados (seed 42) estão no Apêndice (Figs.~\ref{fig:grade} e~\ref{fig:errospert}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{mapas_perturbacao.png}
+\caption{Configuração final na robustez. À esquerda, a revocação de cada classe por perturbação. À direita, a porcentagem de previsões de cada classe em cada perturbação.}
+\label{fig:mapas}
+\end{figure*}
+
+\section{Limitações}
+\begin{enumerate}
+\item Os tiles não têm identificação de paciente, então a divisão treino/validação não é por paciente e pode superestimar o desempenho.
+\item O F1-macro da validação é otimista, pois essa partição serviu para escolher $C$ e a configuração.
+\item As quatro perturbações são sintéticas, com parâmetros fixos, e não representam a variação real entre laboratórios, scanners e colorações.
+\item Usamos um único conjunto de origem, sem teste de mudança real de domínio.
+\item As características foram escolhidas manualmente por nós e o modelo é linear; o matiz do HSV é instável em pixels quase brancos.
+\item A diferença entre \texttt{median} e o baseline na validação está dentro da variação estatística, e algumas comparações por perturbação têm intervalo que inclui zero.
+\item A causa da piora sob JPEG e do colapso de ADI sob ruído não foi estabelecida.
+\item Os resultados são experimentais, em dados públicos e anonimizados. \textbf{Não constituem validação clínica} nem sustentam alegações de segurança ou eficácia diagnóstica.
+\end{enumerate}
+
+\section{AI-Assisted Engineering}
+\textbf{Ferramentas declaradas.} Usamos o Claude Code (assistente de programação da Anthropic, com modelos Claude) para escrever e depurar o código, a documentação e a estrutura deste relatório. Não usamos modelos pré-treinados, dados externos ou serviços externos de inferência: todo o treino e toda a inferência rodam localmente, em CPU, com bibliotecas clássicas \cite{pedregosa2011,harris2020,bradski2000}.
+
+\textbf{Como verificamos.} (i) O avaliador oficial reproduziu nossas métricas na validação e na robustez, e aceitou os dois CSVs. (ii) Testamos as perturbações quanto a formato, tipo e determinismo nas 2.250 linhas. (iii) Refizemos o pipeline do zero, com o cache apagado, e os CSVs finais saíram idênticos (mesmo hash). (iv) Corrigimos a grade de $C$ quando o melhor valor caía na borda, para a comparação ser justa. (v) Conferimos as explicações de erro com os valores das características e marcamos o que não foi verificado. (vi) Usamos bootstrap pareado para não interpretar diferenças que estão dentro da variação por acaso.
+
+\textbf{Autoria e decisões.} O grupo (Rafael Goulart, João Pedro Martinelli e José) declara que todos os integrantes contribuíram integralmente com o projeto e participaram de todas as reuniões. Todas as decisões do projeto (características, pré-processamento, protocolo, escolha da configuração e interpretação dos resultados) foram tomadas em conjunto, em reunião. A IA apoiou essas decisões e ajudou a escrever e depurar código e texto. O grupo continua integralmente responsável pela correção do trabalho e deve conseguir explicar o código, as escolhas de processamento, as métricas e os resultados.
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\clearpage
+\appendix[Técnico]
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{distribuicao_classes.png}
+\caption{Distribuição de classes (treino e validação).}
+\label{fig:dist}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\columnwidth]{exemplos_por_classe.png}
+\caption{Cinco exemplos sorteados (seed 42) de cada classe do treino.}
+\label{fig:exemplos}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{histogramas_hsv.png}
+\caption{Histograma HSV médio por classe (100 imagens por classe, treino).}
+\label{fig:hsv}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{exemplos_perturbacoes.png}
+\caption{As quatro perturbações: original, perturbada, recorte ampliado e diferença absoluta $\times5$.}
+\label{fig:pert}
+\end{figure}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{exemplos_preprocessamento.png}
+\caption{Efeito das quatro configurações em imagem limpa, com ruído e com brilho/contraste.}
+\label{fig:prep}
+\end{figure}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{grade_validacao.png}
+\caption{Validação: 12 acertos (linhas 1--2) e 12 erros (linhas 3--4) sorteados; título = classe real, prevista e confiança.}
+\label{fig:grade}
+\end{figure*}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{erros_por_perturbacao.png}
+\caption{Erros sorteados por perturbação (linhas: brilho/contraste, JPEG, desfoque, ruído); a imagem mostrada é a perturbada, antes do pré-processamento.}
+\label{fig:errospert}
+\end{figure*}
+
+\end{document}
